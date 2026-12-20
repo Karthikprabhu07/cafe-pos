@@ -233,35 +233,84 @@ The relational MySQL database (`kadak_pos`) organizes operational data with fore
 
 ## 🚀 Getting started
 
-### Prerequisites
+Follow these steps in order to install the required tools and run **Kadak & Co.** on your own computer.
 
-- Node.js 18+ and npm
-- MySQL Server 8+ running locally
-- A modern browser (Chrome, Edge, or Safari)
+### Step 1: Install Node.js (includes npm)
 
-### 1. Clone and install
+Node.js runs the backend server and builds the React frontend.
+
+1. Go to [nodejs.org](https://nodejs.org/) and download the **LTS (Long-Term Support)** installer for your operating system (Node.js **18+** recommended).
+2. Run the installer with the default options. On Windows, make sure **Add to PATH** stays checked.
+3. **Close and reopen** your terminal (PowerShell, Command Prompt, or macOS/Linux Terminal) so the new commands load.
+4. Verify the installation by running:
+
+```bash
+node -v
+npm -v
+```
+
+Both commands should print version numbers (for example, `v20.x.x` and `10.x.x`).
+
+### Step 2: Install and start MySQL
+
+Kadak & Co. stores orders, invoices, staff, and menu items in a local MySQL database named `kadak_pos`.
+
+1. Download and install [MySQL Community Server](https://dev.mysql.com/downloads/mysql/) (or use a bundle such as XAMPP / MySQL Installer for Windows).
+2. During setup, create and remember your **`root` password** (you will need it in Step 4).
+3. Ensure the **MySQL service** is running in the background.
+4. Verify MySQL in your terminal:
+
+```bash
+mysql --version
+```
+
+### Step 3: Clone the repository and install dependencies
+
+Download the project and install packages for **both** the frontend and the backend server:
 
 ```bash
 git clone <your-repository-url>
 cd <your-project-folder>
 
-# Install frontend dependencies
+# 1. Install frontend dependencies (in the project root)
 npm install
 
-# Install backend dependencies (if separated in server/)
+# 2. Install backend dependencies (inside the server folder)
 cd server
 npm install
+cd ..
 ```
 
-### 2. Set up the MySQL database
+> **Check your folder path:** Always make sure you are inside the folder containing `package.json` before running `npm install`.
 
-Create the `kadak_pos` database in MySQL and load the schema:
+### Step 4: Create the database and configure `.env`
+
+1. Log in to MySQL and create the `kadak_pos` database:
+
+```bash
+mysql -u root -p
+```
+
+Enter your MySQL password, then run:
 
 ```sql
 CREATE DATABASE kadak_pos;
+EXIT;
 ```
 
-Configure your backend environment variables (`server/.env`):
+2. *(If your repository includes a `.sql` schema/seed file such as `schema.sql`)* Import it into `kadak_pos`:
+
+```bash
+# macOS / Linux / Windows Command Prompt (CMD)
+mysql -u root -p kadak_pos < server/schema.sql
+```
+
+```powershell
+# Windows PowerShell (PowerShell does not support the '<' operator)
+Get-Content server/schema.sql | mysql -u root -p kadak_pos
+```
+
+3. Inside the `server/` folder, create a file named `.env` and fill in your local MySQL credentials:
 
 ```env
 PORT=4000
@@ -269,21 +318,63 @@ DB_HOST=localhost
 DB_USER=root
 DB_PASSWORD=your_mysql_password
 DB_NAME=kadak_pos
-JWT_SECRET=your_jwt_secret_key
+JWT_SECRET=replace_with_a_long_random_secret_key
 ```
 
-### 3. Run the backend and frontend
+> Never commit `server/.env` to GitHub—keep it listed in `.gitignore`.
+
+### Step 5: Run the app locally
+
+You can run the app in **Production mode** (single URL on port `4000`, recommended for multi-device Wi-Fi displays) or **Development mode** (live reload while coding).
+
+#### Option A: Single-server run (recommended for counter & Wi-Fi displays)
 
 ```bash
-# Start Node.js + Express backend (serves on port 4000)
+# 1. Build the frontend bundle from the project root
+npm run build
+
+# 2. Start the Node.js + Express backend server
 cd server
 node server.js
+```
 
-# Start Vite frontend in development (optional if served statically by Express)
+Open **`http://localhost:4000`** in your browser.
+
+#### Option B: Development mode (live reload)
+
+Open **two separate terminals**:
+
+```bash
+# Terminal 1 — Start the Node.js backend API (port 4000)
+cd server
+node server.js
+```
+
+```bash
+# Terminal 2 — Start the Vite frontend dev server (project root)
 npm run dev
 ```
 
-Open `http://localhost:4000` on the counter machine, sign in with a staff PIN, and configure your café details, GSTIN, and UPI ID under **Settings**.
+Open the local Vite URL printed in Terminal 2 (usually **`http://localhost:5173`**).
+
+### Step 6: First-time setup inside the app
+
+1. Sign in on the PIN lock screen using a default staff PIN.
+2. Go to **Settings → Business** to enter your café's name, address, GSTIN, and invoice prefix.
+3. Go to **Settings → Payments** to add your **UPI ID** and merchant name for live UPI QR codes.
+4. Go to **Settings → Menu** and **Staff** to customize items and update default PINs.
+5. Start a shift with your opening cash and ring up your first order.
+
+### 🛠️ Troubleshooting common setup issues
+
+| Issue | Fix |
+|---|---|
+| `'node' is not recognized` | Close and reopen your terminal after installing Node.js, or reinstall with **Add to PATH** checked. |
+| `Unknown database 'kadak_pos'` | Run `CREATE DATABASE kadak_pos;` inside MySQL before starting `server.js`. |
+| `The '<' operator is reserved` (PowerShell) | Use `Get-Content file.sql \| mysql -u root -p kadak_pos` instead of `<`. |
+| `Cannot find module` / missing `package.json` | Confirm you ran `npm install` in **both** the project root and inside `server/`. |
+| `EADDRINUSE: address already in use :::4000` | Another app is using port `4000`—stop it or change `PORT` in `server/.env`. |
+| `Access denied for user 'root'@'localhost'` | Double-check `DB_USER` and `DB_PASSWORD` in `server/.env` against your MySQL setup. |
 
 ---
 
